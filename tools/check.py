@@ -3,8 +3,8 @@ from PIL import Image
 fs=sorted(glob.glob('../out/*.mp4'))
 for k,f in enumerate(fs):
     raw=subprocess.run(['ffmpeg','-v','error','-i',f,'-vf','scale=270:480','-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True).stdout
-    a=np.frombuffer(raw,np.uint8).reshape(-1,480,270,3).astype(int)
-    df=np.abs(np.diff(a,axis=0)).mean((1,2,3));still=0;mx=0;at=0
+    a=np.frombuffer(raw,np.uint8).reshape(-1,480,270,3).astype(np.int16)
+    df=np.array([np.abs(a[i+1]-a[i]).mean() for i in range(len(a)-1)]);still=0;mx=0;at=0
     for i,v in enumerate(df):
         still=still+1 if v<.12 else 0
         if still>mx:mx,at=still,i
@@ -15,6 +15,7 @@ for k,f in enumerate(fs):
     n=len(a);im=Image.new('RGB',(270*12,480*2))
     for q in range(24):im.paste(Image.fromarray(a[min(n-1,round(q*(n-1)/23))].astype(np.uint8)),((q%12)*270,(q//12)*480))
     im.resize((2160,640)).save(f'fin{k}.png')
+__import__('sys').exit()
 ims=[Image.open(f'fin{k}.png') for k in range(len(fs))]
 for h in(0,3):
     o=Image.new('RGB',(2160,1920));[o.paste(ims[h+j],(0,640*j)) for j in range(3)];o.save(f'F{h}.png')
